@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Energy Boost</title>
+<style>
+body { 
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; 
+    background:linear-gradient(135deg,#667eea,#764ba2); 
+    color:white; 
+    text-align:center; 
+    margin:0; 
+    padding:0; 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+    min-height:100vh;
+}
+.hidden{ display:none; }
+
+.container{ 
+    background: rgba(255,255,255,0.1); 
+    padding:30px; 
+    border-radius:20px; 
+    max-width:400px; 
+    width:90%; 
+}
+
+input[type=range]{
+  -webkit-appearance:none;
+  width:100%;
+  height:15px;
+  background:transparent; /* slider trasparente, barra separata gestisce il colore */
+  outline:none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  appearance:none;
+  width:25px;
+  height:25px;
+  background:#fff;
+  border-radius:50%;
+  cursor:pointer;
+  border:2px solid #f093fb;
+}
+input[type=range]::-moz-range-thumb {
+  width:25px;
+  height:25px;
+  background:#fff;
+  border-radius:50%;
+  cursor:pointer;
+  border:2px solid #f093fb;
+}
+
+/* barra colorata dietro lo slider */
+.slider-bar {
+  height:15px;
+  width:100%;
+  background: rgba(255,255,255,0.3);
+  border-radius:10px;
+  position:relative;
+  margin-bottom:10px;
+}
+.slider-progress {
+  height:100%;
+  width:0%;
+  background: linear-gradient(to right,#f093fb,#f5576c);
+  border-radius:10px;
+  transition: width 0.2s ease;
+}
+
+/* Pulsante */
+button{ 
+    padding:10px 20px; 
+    font-size:18px; 
+    border:none; 
+    border-radius:10px; 
+    background:linear-gradient(135deg,#f093fb,#f5576c); 
+    color:white; 
+    cursor:pointer; 
+}
+
+/* Energia display */
+.energy-display{ 
+    background:rgba(255,255,255,0.15); 
+    backdrop-filter:blur(10px); 
+    border-radius:20px; 
+    padding:30px; 
+    margin-bottom:20px; 
+    border:2px solid rgba(255,255,255,0.2);
+}
+.energy-label{ 
+    color: rgba(255,255,255,0.9); 
+    font-size:18px; 
+    margin-bottom:10px; 
+    text-transform:uppercase; 
+    letter-spacing:2px;
+}
+.energy-value{ 
+    color:#fff; 
+    font-size:64px; 
+    font-weight:bold; 
+    text-shadow:0 0 20px rgba(255,255,255,0.5); 
+    transition: transform 0.3s ease;
+}
+.energy-value.pulse{ animation:pulse 0.5s ease; }
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.2);}}
+
+.energy-bar-container{ 
+    width:100%; 
+    height:25px; 
+    background:rgba(255,255,255,0.2); 
+    border-radius:15px; 
+    overflow:hidden; 
+    margin-bottom:20px; 
+    border:2px solid rgba(255,255,255,0.3);
+}
+.energy-bar{ 
+    height:100%; 
+    width:0%; 
+    background:linear-gradient(to right,#f093fb,#f5576c); 
+    border-radius:15px; 
+    transition:width 0.3s ease;
+}
+
+.puzzle-grid{ 
+    display:grid; 
+    grid-template-columns:repeat(3,80px); 
+    grid-gap:10px; 
+    justify-content:center; 
+    margin:20px 0;
+}
+.grid-cell{ 
+    width:80px; 
+    height:80px; 
+    background:rgba(255,255,255,0.2); 
+    border-radius:10px; 
+    display:flex; 
+    justify-content:center; 
+    align-items:center; 
+    cursor:pointer; 
+    font-size:32px; 
+    color:#fff; 
+    transition:background 0.2s;
+}
+.grid-cell:hover{ background:rgba(255,255,255,0.35); }
+
+.energy-gained{ 
+    position:absolute; 
+    top:50%; 
+    left:50%; 
+    transform:translate(-50%,-50%); 
+    color:#ffd700; 
+    font-size:48px; 
+    font-weight:bold; 
+    pointer-events:none; 
+    opacity:0; 
+    text-shadow:0 0 20px rgba(255,215,0,0.8);
+}
+.energy-gained.show{ animation:float-text 1s ease-out forwards;}
+@keyframes float-text{0%{opacity:1; transform:translate(-50%,-50%) translateY(0);}100%{opacity:0; transform:translate(-50%,-50%) translateY(-100px);}}
+
+.stats{ 
+    margin-top:20px; 
+    background: rgba(255,255,255,0.1); 
+    backdrop-filter:blur(10px); 
+    border-radius:15px; 
+    padding:15px; 
+    color:white;
+}
+.stat-row{ display:flex; justify-content:space-between; margin:5px 0; font-size:16px;}
+.stat-label{ opacity:0.8; }
+.stat-value{ font-weight:bold; }
+
+</style>
+</head>
+<body>
+
+<!-- Schermata 1: Slider -->
+<div id="sliderScreen" class="container">
+    <h1>Ciao Leli!</h1>
+    <p>Quanta energia hai oggi?</p>
+    <div class="slider-bar">
+      <div class="slider-progress" id="sliderProgress"></div>
+    </div>
+    <input type="range" min="0" max="200" value="0" id="energySlider">
+    <div>Energia: <span id="sliderValue">0</span>/200 PS</div>
+    <button id="startButton">Vai!</button>
+</div>
+
+<!-- Schermata 2: Mini-puzzle -->
+<div id="gameScreen" class="container hidden">
+    <div class="energy-display">
+        <div class="energy-label">Energia Totale</div>
+        <div class="energy-value" id="energyValue">0</div>
+    </div>
+    <div class="energy-bar-container">
+        <div class="energy-bar" id="energyBar"></div>
+    </div>
+    <div class="puzzle-grid" id="puzzleGrid"></div>
+    <div class="stats">
+        <div class="stat-row"><span class="stat-label">Click Totali:</span><span class="stat-value" id="totalClicks">0</span></div>
+        <div class="stat-row"><span class="stat-label">Energia per Click:</span><span class="stat-value" id="energyPerClick">10</span></div>
+    </div>
+</div>
+
+<div class="energy-gained" id="energyGained"></div>
+
+<script>
+const maxEnergy=200;
+let energy=0;
+let totalClicks=0;
+const energyPerClick=10;
+
+const sliderScreen=document.getElementById('sliderScreen');
+const gameScreen=document.getElementById('gameScreen');
+const slider=document.getElementById('energySlider');
+const sliderValue=document.getElementById('sliderValue');
+const sliderProgress=document.getElementById('sliderProgress');
+const startButton=document.getElementById('startButton');
+
+const energyValue=document.getElementById('energyValue');
+const energyBar=document.getElementById('energyBar');
+const totalClicksDisplay=document.getElementById('totalClicks');
+const energyPerClickDisplay=document.getElementById('energyPerClick');
+const puzzleGrid=document.getElementById('puzzleGrid');
+const energyGainedEl=document.getElementById('energyGained');
+
+// Slider progress mobile-friendly
+function updateSliderProgress(value){
+    const max = parseInt(slider.max);
+    const percent = (value / max) * 100;
+    sliderProgress.style.width=percent+'%';
+}
+
+slider.addEventListener('input',()=>{
+    sliderValue.textContent=slider.value;
+    updateSliderProgress(slider.value);
+});
+updateSliderProgress(slider.value);
+
+// Avvio gioco
+startButton.addEventListener('click',()=>{
+    energy=parseInt(slider.value);
+    sliderScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    updateDisplay();
+    generatePuzzle();
+});
+
+function updateDisplay(){
+    energyValue.textContent=energy;
+    energyValue.classList.add('pulse');
+    setTimeout(()=>energyValue.classList.remove('pulse'),500);
+    energyBar.style.width=(energy/maxEnergy*100)+'%';
+    totalClicksDisplay.textContent=totalClicks;
+    energyPerClickDisplay.textContent=energyPerClick;
+}
+
+// Mini-puzzle
+function generatePuzzle(){
+    puzzleGrid.innerHTML='';
+    const correctCell=Math.floor(Math.random()*9);
+    for(let i=0;i<9;i++){
+        const cell=document.createElement('div');
+        cell.className='grid-cell';
+        if(i===correctCell) cell.textContent='⚡';
+        cell.addEventListener('click',()=>{ handleCellClick(i===correctCell); });
+        puzzleGrid.appendChild(cell);
+    }
+}
+
+function handleCellClick(isCorrect){
+    if(isCorrect){
+        energy+=energyPerClick;
+        if(energy>maxEnergy) energy=maxEnergy;
+        totalClicks++;
+        showEnergyGained(energyPerClick);
+        updateDisplay();
+        if(energy===maxEnergy){
+            alert("💥 Energia al massimo! Sei al 100%! 💥");
+        }
+    }
+    generatePuzzle();
+}
+
+function showEnergyGained(amount){
+    energyGainedEl.textContent='+'+amount;
+    energyGainedEl.classList.add('show');
+    setTimeout(()=>energyGainedEl.classList.remove('show'),1000);
+}
+</script>
+
+</body>
+</html>
